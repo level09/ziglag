@@ -19,7 +19,7 @@ uv run stk new <name>
 
 `<name>` must be lowercase snake_case (e.g. `blog_post`, `invoice_line`). Reserved names (`user`, `role`, `portal`, `public`, `session`, `admin`, etc.) are rejected with a clear error.
 
-The command generates, inside the app package (`ziglag/`):
+The command generates, inside the app package (`myapp/`):
 - `<name>/__init__.py` with `init_app(app)`: registers the blueprint and appends the sidebar entry to `app.navigation`
 - `<name>/models.py`, `<name>/views.py`, `<name>/templates/<name>/index.html`
 - Adds `<name>` to `extensions` in the app module (import + list entry)

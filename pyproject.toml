@@ -10,7 +10,7 @@ license = {text = "MIT"}
 requires-python = ">=3.11"
 
 dependencies = [
-    "stkit>=17.15.1,<18",
+    "stkit>=17.21.2,<18",
     "fpdf2>=2.8.0",
 ]
 

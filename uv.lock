@@ -3,12 +3,12 @@ revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten'",
+    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
+    "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "(python_full_version < '3.13' and sys_platform != 'emscripten') or (python_full_version < '3.12' and sys_platform == 'emscripten')",
 ]
 
@@ -1654,10 +1654,10 @@ version = "0.23.1"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'emscripten'",
-    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
-    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
     "python_full_version >= '3.15' and sys_platform != 'emscripten'",
+    "python_full_version == '3.14.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.14.*' and sys_platform != 'emscripten'",
+    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.13.*' and sys_platform != 'emscripten'",
 ]
 dependencies = [
@@ -1678,11 +1678,12 @@ wheels = [
 
 [[package]]
 name = "quart-security"
-version = "2.4.0"
+version = "2.6.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
     { name = "argon2-cffi" },
+    { name = "bcrypt" },
     { name = "blinker" },
     { name = "cbor2" },
     { name = "cryptography" },
@@ -1697,9 +1698,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c5/81/76e951a590b2033574e56337ac019a15905663d75bfe24454f7719df4c8d/quart_security-2.4.0.tar.gz", hash = "sha256:32f667399b672a98e8053ca783303742e8a36b90cd3ad68f87b0419e9f1d57d7", size = 47227, upload-time = "2026-11-17T12:12:31.237Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/f8/bbc6eceea6a32c92248c2bed104f887b9ec1bec1ce43575977c7a0eb4de2/quart_security-2.6.0.tar.gz", hash = "sha256:33559bc61de88111664d1ca47cc5bace340a60f802848fe4ad004bf4b1f4cde8", size = 49267, upload-time = "2026-12-05T12:47:15.066Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/36/62/2de9237472d02f4da0a56de61721e5b47fb7c3b829486efef7dd30d9af83/quart_security-2.4.0-py3-none-any.whl", hash = "sha256:a5c9acc86339daa842ab0b8eeaf0534e2d16504662a407cbc548c4397cee2722", size = 54834, upload-time = "2026-11-17T12:12:29.639Z" },
+    { url = "https://files.pythonhosted.org/packages/42/b9/85783786ab96495df0deb8b2f47cead3f253da9a79800a5cb16fe7e3ff9a/quart_security-2.6.0-py3-none-any.whl", hash = "sha256:254096c69fe66a305a9c32fb0f3271d44c73b11cb010665f97100d9160c118bf", size = 56325, upload-time = "2026-12-05T12:47:13.946Z" },
 ]
 
 [[package]]
@@ -2000,7 +2001,7 @@ asyncio = [
 
 [[package]]
 name = "stkit"
-version = "17.15.1"
+version = "17.21.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiosmtplib" },
@@ -2032,9 +2033,9 @@ dependencies = [
     { name = "webauthn" },
     { name = "wtforms" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fb/7c/579df51cb0d41d349760bbe08155f23e62939ddf83d9fb66847f4a9c02ca/stkit-17.15.1.tar.gz", hash = "sha256:6cfb1c05fc287315b7c0d8ef55885de5e2fc669adaf9b91d92f9671b2ac6e511", size = 1990728, upload-time = "2026-11-19T14:57:12.388Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/ee/caf028c87751eb7a8b4b1035a65833207c8a00524f682529625d8a14090b/stkit-17.21.2.tar.gz", hash = "sha256:32e661dd9125334632c0fbfd17b2357ac22664551ae970306cb1610252dba73e", size = 2045956, upload-time = "2026-12-10T15:27:52.84Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d2/1f/0d5acd35a7216b85b11a87ac395168a3074d2ccda42d2bfbd1d11b3047bf/stkit-17.15.1-py3-none-any.whl", hash = "sha256:ed22ffe5abc9f36d293dcc537f218bb77aca675e389b800b70a0779963e8e010", size = 1879874, upload-time = "2026-11-19T14:57:10.427Z" },
+    { url = "https://files.pythonhosted.org/packages/32/22/69f68ab616db59ae1ca7805d56d942f022e5eebc5edbdeff54402af1a136/stkit-17.21.2-py3-none-any.whl", hash = "sha256:981e8a03a9f36efe4ac5e8b5d9eeea2b50cce79f1227182d4a053bfd84a614ae", size = 1940242, upload-time = "2026-12-10T15:27:51.16Z" },
 ]
 
 [package.optional-dependencies]
@@ -2206,7 +2207,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fpdf2", specifier = ">=2.8.0" },
-    { name = "stkit", specifier = ">=17.15.1,<18" },
+    { name = "stkit", specifier = ">=17.21.2,<18" },
     { name = "stkit", extras = ["full"], marker = "extra == 'full'" },
 ]
 provides-extras = ["full"]

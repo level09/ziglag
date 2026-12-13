@@ -6,7 +6,7 @@ argument-hint: "[domain]"
 
 # Deploy stk App to Production
 
-One-shot production install via stk's `deploy.sh`, fetched from GitHub. Installs Caddy
+One-shot production install via `deploy.sh` (framework root). Installs Caddy
 (auto-TLS, security headers, static caching), a systemd service, a non-root app
 user, generated secrets, and hardens the box (SSH key-only, fail2ban, ufw).
 SQLite by default, PostgreSQL+Redis optional.
@@ -35,9 +35,8 @@ on the server at `/home/<app-user>/.credentials`.
 
 - **Never re-run deploy.sh on a live app.** It is install-only: it deletes and
   re-clones the app directory. With SQLite the database is
-  `instance/ziglag.db` *inside* that directory, and the archived invoice PDFs
-  (`instance/invoices/`) and uploaded logos (`ziglag/static/uploads/`) live there
-  too, so a re-run destroys production data. Use the update flow below.
+  `instance/stk.db` *inside* that directory, so a re-run destroys production
+  data. Use the update flow below.
 - **Private repos fail silently at the clone step**: the script clones over
   plain HTTPS. Either make the repo public, or pre-seed a read-only GitHub
   token on the server and clone via `git@github.com:` manually first.
@@ -58,7 +57,5 @@ The app user's sudoers allows managing only its own service.
 ## Verify
 
 - `curl -I https://<domain>` returns 200/302 with the security headers.
-- The PDF generator needs a Unicode TTF. `deploy.sh` does not install one: install
-  `fonts-dejavu-core` on the server, or set `INVOICE_FONT_PATH`.
 - Log in as admin, create a throwaway record, restart the service, confirm it
   survives (proves the DB path).

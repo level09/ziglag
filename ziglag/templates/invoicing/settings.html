@@ -38,6 +38,9 @@
                 <v-text-field label="Address line 1" v-model="s.address_line1" class="field-wide" autocomplete="address-line1"></v-text-field>
                 <v-text-field label="Address line 2" v-model="s.address_line2" autocomplete="address-line2"></v-text-field>
                 <v-text-field label="Address line 3" v-model="s.address_line3" autocomplete="address-line3"></v-text-field>
+                <v-text-field label="Postcode" v-model="s.postcode" autocomplete="postal-code" maxlength="20"></v-text-field>
+                <v-text-field label="City" v-model="s.city" autocomplete="address-level2" maxlength="100"></v-text-field>
+                <v-autocomplete label="Country" variant="outlined" v-model="s.country" :items="countries" class="field-wide" clearable></v-autocomplete>
                 <v-text-field label="Email" v-model="s.email" autocomplete="email" type="email"></v-text-field>
                 <v-text-field label="Phone" v-model="s.phone" autocomplete="tel" type="tel"></v-text-field>
                 <v-text-field label="Mobile" v-model="s.mobile" type="tel"></v-text-field>
@@ -117,6 +120,13 @@
                 <v-col><v-text-field label="Unit Cost Label" v-model="s.unit_cost_label"></v-text-field></v-col>
             </v-row>
 
+            <v-divider class="my-6"></v-divider>
+
+            <!-- E-invoice -->
+            <div class="text-title-large mb-2">E-invoice</div>
+            <p class="text-body-medium text-medium-emphasis">Embed structured data in the PDF so your customer's accounting software can read it. New drafts start with this setting, and you can change it on each invoice.</p>
+            <v-checkbox label="Attach e-invoice data (ZUGFeRD / Factur-X)" v-model="s.e_invoice" hide-details color="primary"></v-checkbox>
+
 
             <v-divider class="my-6"></v-divider>
 
@@ -124,6 +134,7 @@
             <section id="payment" class="settings-section">
             <h2 class="text-title-large mb-4">Payment instructions</h2>
             <p class="text-body-medium text-medium-emphasis mb-4">Add your bank details, payment reference guidance, or payment link here. These details are saved with each issued invoice.</p>
+            <v-text-field label="IBAN" v-model="s.iban" hint="Printed below your payment instructions" persistent-hint class="mb-4"></v-text-field>
             <v-textarea label="Payment instructions" v-model="s.payment_instructions" rows="3"></v-textarea>
 
 </section>
@@ -155,6 +166,7 @@
                     snackMessage: "",
                     loaded: false,
                     saving: false,
+                    countries: countryItems(),
                     s: {}, savedState:'', profileMissing:[], loadError:'', saveError:''
                 };
             },

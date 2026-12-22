@@ -4,7 +4,15 @@ from math import ceil
 
 from quart import current_app
 
-from ziglag.invoicing.presentation import TEMPLATES, service_period, tax_statement
+from ziglag.invoicing.einvoice import FILENAME, xmp_metadata
+from ziglag.invoicing.presentation import (
+    TEMPLATES,
+    UNITS,
+    payment_details,
+    postal_address,
+    service_period,
+    tax_statement,
+)
 
 
 def _unicode_font_path():
@@ -22,8 +30,11 @@ def _unicode_font_path():
     )
 
 
-async def generate_invoice_pdf(invoice, settings):
-    """Render invoice to PDF bytes using fpdf2. Pure Python, no system deps."""
+async def generate_invoice_pdf(invoice, settings, einvoice_xml=None):
+    """Render invoice to PDF bytes using fpdf2. Pure Python, no system deps.
+
+    With `einvoice_xml` the result is PDF/A-3B with that XML attached.
+    """
     logo_path = None
     if settings.logo_path:
         candidate = os.path.join(current_app.root_path, "static", settings.logo_path)
@@ -67,13 +78,7 @@ async def generate_invoice_pdf(invoice, settings):
             "name": invoice.client_name_snapshot or invoice.client.name,
             "email": invoice.client_email_snapshot or invoice.client.email,
             "address_line1": invoice.client_address_snapshot
-            or invoice.client.address_line1,
-            "address_line2": ""
-            if invoice.client_address_snapshot
-            else invoice.client.address_line2,
-            "address_line3": ""
-            if invoice.client_address_snapshot
-            else invoice.client.address_line3,
+            or postal_address(invoice.client),
             "phone": invoice.client.phone,
         }
 
@@ -84,6 +89,7 @@ async def generate_invoice_pdf(invoice, settings):
                 "detail": item.detail or "",
                 "unit_price": float(item.unit_price or 0),
                 "quantity": float(item.quantity or 0),
+                "unit": UNITS.get(item.unit, ""),
                 "amount": float(item.amount or 0),
             }
         )
@@ -95,20 +101,29 @@ async def generate_invoice_pdf(invoice, settings):
         "unit_cost_label": settings.unit_cost_label or "Rate",
         "quantity_label": settings.quantity_label or "Qty",
         "payment_instructions": invoice.payment_instructions_snapshot
-        or settings.payment_instructions
-        or "",
+        or payment_details(settings),
     }
 
     def _render():
-        return _build_pdf(inv, stg, logo_path)
+        return _build_pdf(inv, stg, logo_path, einvoice_xml)
 
     return await asyncio.to_thread(_render)
 
 
-def _build_pdf(inv, stg, logo_path):
+def _build_pdf(inv, stg, logo_path, einvoice_xml=None):
     from fpdf import FPDF
 
-    pdf = FPDF()
+    pdf = FPDF(enforce_compliance="PDF/A-3B" if einvoice_xml else None)
+    if einvoice_xml:
+        pdf.embed_file(
+            bytes=einvoice_xml,
+            basename=FILENAME,
+            mime_type="text/xml",
+            associated_file_relationship="Alternative",
+            modification_date=pdf.creation_date,
+            desc="Factur-X invoice",
+        )
+        pdf.set_xmp_metadata(xmp_metadata(pdf))
     font_path = _unicode_font_path()
     pdf.add_font("InvoiceSans", style="", fname=font_path)
     pdf.add_font("InvoiceSans", style="B", fname=font_path)
@@ -276,7 +291,8 @@ def _build_pdf(inv, stg, logo_path):
         pdf.set_xy(10, y)
         pdf.cell(col_desc, row_h, str(item["description"])[:60])
         pdf.cell(col_rate, row_h, f"{sym}{item['unit_price']:.2f}", align="R")
-        pdf.cell(col_qty, row_h, str(item["quantity"]), align="R")
+        quantity = f"{item['quantity']} {item.get('unit', '')}".strip()
+        pdf.cell(col_qty, row_h, quantity, align="R")
         pdf.cell(
             col_amt,
             row_h,

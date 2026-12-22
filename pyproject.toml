@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 
 dependencies = [
     "stkit>=17.28.0,<18",
-    "fpdf2>=2.8.0",
+    "fpdf2>=2.9.0",
 ]
 
 
@@ -19,7 +19,7 @@ dependencies = [
 full = ["stkit[full]"]  # PostgreSQL and Redis
 
 [dependency-groups]
-dev = ["stkit[dev]"]
+dev = ["stkit[dev]", "drafthorse>=2025.2.0"]  # drafthorse: XSD checks of e-invoices
 
 [tool.stk]
 app = "ziglag.app:app"

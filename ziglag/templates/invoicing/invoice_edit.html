@@ -18,7 +18,7 @@
     .invoice-paper .v-input { min-width: 0; }
     .document-dates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
     .document-items { margin-top: 28px; }
-    .document-item { display: grid; grid-template-columns: minmax(160px, 1fr) 112px 80px 112px 32px; gap: 12px; align-items: start; padding: 16px 0; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
+    .document-item { display: grid; grid-template-columns: minmax(140px, 1fr) 100px 76px 104px 104px 32px; gap: 12px; align-items: start; padding: 16px 0; border-bottom: 1px solid rgba(var(--v-theme-on-surface), .12); }
     .item-amount { padding-top: 12px; text-align: right; font-variant-numeric: tabular-nums; }
     .document-footer { display: grid; grid-template-columns: 1fr 300px; gap: 40px; margin-top: 32px; }
     .document-options { margin-top: 28px; border-top: 1px solid rgba(var(--v-theme-on-surface), .15); padding-top: 16px; }
@@ -30,8 +30,10 @@
         .invoice-paper { padding: 20px 16px; }
         .document-parties, .document-footer { grid-template-columns: 1fr; gap: 24px; }
         .document-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        .document-item { grid-template-columns: 1fr 1fr 1fr 32px; gap: 8px; }
+        .document-item { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
         .item-description { grid-column: 1 / -1; }
+        .item-amount { grid-column: span 2; }
+        .item-amount + .v-btn { justify-self: end; }
         .document-heading { flex-direction: column; gap: 8px; }
         .document-heading h1 { font-size: 30px; overflow-wrap: normal; }
     }
@@ -103,6 +105,7 @@
                 <div v-if="billTo.email" style="color: rgb(var(--v-theme-on-surface)); font-size: 13px;">${billTo.email}</div>
                 <div v-if="billTo.address_line1" style="color: rgb(var(--v-theme-on-surface)); font-size: 13px;">${billTo.address_line1}</div>
                 <div v-if="billTo.address_line2" style="color: rgb(var(--v-theme-on-surface)); font-size: 13px;">${billTo.address_line2}</div>
+                <div v-if="billTo.city || billTo.country" style="color: rgb(var(--v-theme-on-surface)); font-size: 13px;">${[[billTo.postcode, billTo.city].filter(Boolean).join(' '), billTo.country].filter(Boolean).join(', ')}</div>
                 <div v-if="billTo.phone" style="color: rgb(var(--v-theme-on-surface)); font-size: 13px;">${billTo.phone}</div>
             </div>
 
@@ -123,7 +126,7 @@
                             <div v-if="item.detail" style="font-size: 12px; color: rgba(var(--v-theme-on-surface), .7);">${item.detail}</div>
                         </td>
                         <td class="right">${formatMoney(item.unit_price)}</td>
-                        <td class="right">${item.quantity}</td>
+                        <td class="right">${item.quantity} ${unitLabel(item.unit)}</td>
                         <td class="right">${formatMoney(item.amount)}</td>
                     </tr>
                 </tbody>
@@ -155,6 +158,7 @@
                 </v-list>
             </template>
 
+            <div v-if="invoice.e_invoice" class="text-body-small mt-4">The PDF contains e-invoice data (ZUGFeRD / Factur-X).</div>
             <v-alert v-if="emailMessage" :type="emailError ? 'warning' : 'success'" variant="tonal" class="mt-4" role="status">${emailMessage}</v-alert>
             <!-- Quick actions in preview -->
             <div class="d-flex ga-2 mt-6 flex-wrap">
@@ -197,7 +201,12 @@
                     <div v-for="error in errorsFor('Customer')" :key="error" class="document-error">${error}</div>
                     <template v-if="billTo.name">
                         <v-text-field label="Address" v-model="billTo.address_line1" density="compact" hide-details="auto" class="mt-3"></v-text-field>
-                        <v-text-field label="City / Region" v-model="billTo.address_line2" density="compact" hide-details="auto" class="mt-3"></v-text-field>
+                        <v-text-field label="Address line 2" v-model="billTo.address_line2" density="compact" hide-details="auto" class="mt-3"></v-text-field>
+                        <div class="d-flex ga-3 mt-3">
+                            <v-text-field label="Postcode" v-model="billTo.postcode" density="compact" hide-details="auto" maxlength="20" style="flex: 0 0 38%;"></v-text-field>
+                            <v-text-field label="City" v-model="billTo.city" density="compact" hide-details="auto" maxlength="100"></v-text-field>
+                        </div>
+                        <v-autocomplete label="Country" variant="outlined" v-model="billTo.country" :items="countries" density="compact" hide-details="auto" class="mt-3"></v-autocomplete>
                         <v-text-field label="Email" v-model="billTo.email" type="email" density="compact" hide-details="auto" class="mt-3"></v-text-field>
                         <div class="text-body-small text-medium-emphasis mt-2">Details also update the saved customer.</div>
                     </template>
@@ -220,6 +229,7 @@
                     </div>
                     <v-text-field v-model="item.unit_price" :label="'Rate ' + (idx + 1)" density="compact" inputmode="decimal" hide-details="auto" :error="!validNumber(item.unit_price)"></v-text-field>
                     <v-text-field v-model="item.quantity" :label="'Qty ' + (idx + 1)" density="compact" inputmode="decimal" hide-details="auto" :error="!validNumber(item.quantity)"></v-text-field>
+                    <v-select v-model="item.unit" :label="'Unit ' + (idx + 1)" :items="units" density="compact" hide-details="auto"></v-select>
                     <div class="item-amount">${formatMoney(lineAmount(item))}</div>
                     <v-btn icon variant="text" size="small" @click="removeItem(idx)" :aria-label="'Remove item ' + (idx + 1)"><i class="ti ti-x"></i></v-btn>
                     <v-checkbox v-if="invoice.tax_type === 'per_line' && invoice.tax_treatment === 'standard'" v-model="item.taxable" :label="'Taxable item ' + (idx + 1)" hide-details density="compact" class="item-description"></v-checkbox>
@@ -252,6 +262,7 @@
                     <v-col v-if="invoice.tax_treatment === 'exempt'" cols="12"><v-textarea label="Tax exemption reason" v-model="invoice.tax_exemption_reason" rows="2" hide-details="auto"></v-textarea></v-col>
                     <v-col cols="12" sm="6"><v-text-field label="Customer VAT ID" v-model="invoice.client_vat_id" density="compact" hide-details="auto" :disabled="!billTo.name"></v-text-field></v-col>
                     <v-col cols="12" sm="6"><v-text-field label="Customer phone" v-model="billTo.phone" density="compact" hide-details="auto" :disabled="!billTo.name"></v-text-field></v-col>
+                    <v-col cols="12"><v-checkbox label="Attach e-invoice data (ZUGFeRD / Factur-X)" v-model="invoice.e_invoice" density="compact" hide-details></v-checkbox></v-col>
                 </v-row>
                 <div v-for="error in errorsFor('tax', 'VAT', 'charge', 'template')" :key="error" class="document-error">${error}</div>
             </details>
@@ -271,7 +282,7 @@
                 <div class="text-title-large mt-2">${reviewData.client_name}</div>
                 <div class="review-total">${formatMoney(reviewData.total)}</div>
                 <div class="text-body-medium">${reviewData.items.length} line item(s) · Due ${formatDate(reviewData.due_date) || 'on receipt'}</div>
-                <div class="text-body-medium mt-4">Issuing locks this invoice and creates its permanent PDF. It does not send an email.</div>
+                <div class="text-body-medium mt-4">Issuing locks this invoice and creates its permanent PDF${reviewData.e_invoice ? ' with e-invoice data (ZUGFeRD / Factur-X)' : ''}. It does not send an email.</div>
                 <v-alert v-if="issueErrors.length" type="error" variant="tonal" class="mt-4"><div v-for="error in issueErrors" :key="error">${error}</div></v-alert>
             </v-card-text>
             <v-card-actions class="pa-4"><v-btn variant="text" @click="reviewDialog=false" :disabled="issuing">Back to invoice</v-btn><v-spacer></v-spacer><v-btn color="primary" variant="elevated" @click="issueInvoice" :loading="issuing">Issue invoice</v-btn></v-card-actions>
@@ -347,14 +358,14 @@
                 id: null, invoice_number: null,
                 status: 'draft', date: today, due_date: today, terms: 'on_receipt',
                 from_name: s.business_name || '', from_email: s.email || '',
-                from_address: [s.address_line1, s.address_line2, s.address_line3].filter(Boolean).join('\n'),
+                from_address: s.address || '',
                 from_phone: s.phone || '', from_business_number: s.business_number || '', from_tax_number: s.tax_number || '', from_vat_id: s.vat_id || '',
                 currency_code: s.currency_code || 'USD', currency_symbol: s.currency_symbol || '$',
                 tax_type: s.tax_type || 'on_total', tax_rate: s.tax_rate || 0,
                 tax_label: s.tax_label || 'VAT', tax_inclusive: s.tax_inclusive || false, tax_treatment: s.default_tax_treatment || 'standard', template_key: s.default_invoice_template || 'precision',
                 service_date_from: new Date().toISOString().split('T')[0], service_date_to: null, tax_exemption_reason: '', client_vat_id: '',
-                notes: s.default_invoice_notes || '', discount_type: null, discount_value: 0,
-                items: [{ description: '', unit_price: 0, quantity: 1, amount: 0, taxable: true, detail: '' }],
+                e_invoice: !!s.e_invoice, notes: s.default_invoice_notes || '', discount_type: null, discount_value: 0,
+                items: [{ description: '', unit_price: 0, quantity: 1, unit: 'C62', amount: 0, taxable: true, detail: '' }],
                 payments: [], client_id: null, client: null
             };
         }
@@ -362,7 +373,7 @@
         function applyBusinessSettings(invoice, settings) {
             invoice.from_name = settings.business_name || '';
             invoice.from_email = settings.email || '';
-            invoice.from_address = [settings.address_line1, settings.address_line2, settings.address_line3].filter(Boolean).join('\n');
+            invoice.from_address = settings.address || '';
             invoice.from_phone = settings.phone || '';
             invoice.from_business_number = settings.business_number || '';
             invoice.from_tax_number = settings.tax_number || '';
@@ -388,7 +399,8 @@
                     savedInvoice: invoiceData.id ? invoiceData : null,
                     reviewDialog: false, reviewData: null, reviewing: false, issuing: false,
                     showValidation: false, clientVersion: 0,
-                    invoice: inv,
+                    invoice: inv, countries: countryItems(),
+                    units: [{title: 'Piece', value: 'C62'}, {title: 'Hour', value: 'HUR'}, {title: 'Day', value: 'DAY'}, {title: 'Month', value: 'MON'}],
                     billTo: {...(invoiceData.client || {})},
                     selectedClient: invoiceData.client || null,
                     clientSearch: '', clientResults: invoiceData.client ? [invoiceData.client] : [],
@@ -403,13 +415,13 @@
                     const fields = ['client_id', 'invoice_number', 'date', 'due_date', 'terms',
                         'service_date_from', 'service_date_to', 'currency_code', 'currency_symbol',
                         'tax_type', 'tax_rate', 'tax_label', 'tax_inclusive', 'tax_treatment',
-                        'tax_exemption_reason', 'template_key', 'client_vat_id', 'notes',
+                        'tax_exemption_reason', 'template_key', 'e_invoice', 'client_vat_id', 'notes',
                         'discount_type', 'discount_value', 'from_name', 'from_email', 'from_address',
                         'from_phone', 'from_business_number', 'from_tax_number', 'from_vat_id'];
                     const invoice = Object.fromEntries(fields.map(key => [key, this.invoice[key] ?? null]));
                     invoice.items = this.invoice.items.map(item => ({description: item.description,
-                        detail: item.detail || '', quantity: item.quantity, unit_price: item.unit_price, taxable: item.taxable}));
-                    const client = Object.fromEntries(['name', 'email', 'address_line1', 'address_line2', 'phone']
+                        detail: item.detail || '', quantity: item.quantity, unit: item.unit, unit_price: item.unit_price, taxable: item.taxable}));
+                    const client = Object.fromEntries(['name', 'email', 'address_line1', 'address_line2', 'postcode', 'city', 'country', 'phone']
                         .map(key => [key, this.billTo[key] || '']));
                     client.vat_id = this.invoice.client_vat_id || '';
                     return JSON.stringify({invoice, client});
@@ -490,8 +502,9 @@
                     return new Intl.NumberFormat(settingsData.locale || navigator.language, {style: 'currency', currency: this.invoice.currency_code || settingsData.currency_code || 'EUR'}).format(parseFloat(v || 0));
                 },
                 formatDate(v) { return v ? new Intl.DateTimeFormat(settingsData.locale || navigator.language).format(new Date(v + 'T00:00:00')) : ''; },
+                unitLabel(unit) { return {{ unit_labels | tojson }}[unit] || ''; },
                 statusLabel(s) { return {sent: 'Issued', viewed: 'Link opened'}[s] || s.charAt(0).toUpperCase() + s.slice(1); },
-                addItem() { this.invoice.items.push({ description: '', unit_price: 0, quantity: 1, amount: 0, taxable: true, detail: '' }); },
+                addItem() { this.invoice.items.push({ description: '', unit_price: 0, quantity: 1, unit: 'C62', amount: 0, taxable: true, detail: '' }); },
                 removeItem(idx) { this.invoice.items.splice(idx, 1); },
                 lineAmount(item) { return (Number(item.unit_price) || 0) * (Number(item.quantity) || 0); },
                 validNumber(value) { return value !== null && String(value).trim() !== '' && Number.isFinite(Number(value)); },

@@ -287,7 +287,7 @@
                     {% if item.detail %}<div class="item-detail">{{ item.detail }}</div>{% endif %}
                 </td>
                 <td class="right">{{ invoice.currency_symbol }}{{ "%.2f"|format(item.unit_price) }}</td>
-                <td class="right">{{ item.quantity }}</td>
+                <td class="right">{{ item.quantity }} {{ unit_labels[item.unit] }}</td>
                 <td class="right">{{ invoice.currency_symbol }}{{ "%.2f"|format(item.amount) }}</td>
             </tr>
             {% endfor %}

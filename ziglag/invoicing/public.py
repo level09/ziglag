@@ -5,7 +5,7 @@ from quart import Blueprint, Response, current_app, g, render_template, send_fil
 from sqlalchemy import select
 
 from ziglag.invoicing.models import BusinessSettings, Invoice
-from ziglag.invoicing.presentation import service_period, tax_statement
+from ziglag.invoicing.presentation import UNITS, service_period, tax_statement
 from ziglag.invoicing.views import resolve_invoice_archive
 
 public_invoice = Blueprint("public_invoice", __name__, static_folder="../static")
@@ -61,6 +61,7 @@ async def view_invoice(token):
         service_period=service_period(invoice),
         tax_statement=tax_statement(invoice),
         bill_to=bill_to,
+        unit_labels=UNITS,
     )
 
 

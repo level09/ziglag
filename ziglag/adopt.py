@@ -110,10 +110,12 @@ def adopt(config, database_url):
     finally:
         engine.dispose()
     command.upgrade(config, f"{CORE_LABEL}@head")
-    # Only the lineage's first revision carries its branch label.
+    # Alembic reports the branch label on every revision of the lineage.
     script = ScriptDirectory.from_config(config)
     (base,) = [
-        r.revision for r in script.walk_revisions() if APP_LABEL in r.branch_labels
+        r.revision
+        for r in script.walk_revisions()
+        if APP_LABEL in r.branch_labels and r.down_revision is None
     ]
     command.stamp(config, base)
     command.upgrade(config, "heads")

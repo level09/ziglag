@@ -15,7 +15,7 @@ ZigLag covers the owner's essential Invoice Simple workflow: clients, invoices, 
 
 The German invoice safeguards include separate Steuernummer and USt-IdNr. fields, customer VAT IDs, service periods, explicit tax treatments, issued-invoice locking, cancellation, activity history, and preservation of the exact issued PDF.
 
-ZigLag currently issues PDF invoices. It does not generate structured XRechnung or ZUGFeRD files. Germany permits PDFs during the current transition period under the applicable conditions, but domestic German B2B invoices will require structured E-Rechnung output after the transition. See [Invoicing and compliance](docs/invoicing-compliance.mdx).
+ZigLag issues PDF invoices and can embed ZUGFeRD / Factur-X data in them, as an option that is off by default. It does not generate XRechnung. See [Invoicing and compliance](docs/invoicing-compliance.mdx).
 
 This is essential workflow parity, not full Invoice Simple feature parity. ZigLag does not currently include estimates, expense capture, recurring invoices, payment scheduling, hosted card payments, credit notes, or inbound invoice processing.
 
@@ -126,7 +126,7 @@ docker compose up --build
 - Back up the database and issued-PDF archive together.
 - Test restore procedures before relying on the installation.
 - Confirm invoice wording and tax treatment with the business's Steuerberater.
-- Add XRechnung or ZUGFeRD before the applicable German E-Rechnung deadline.
+- Decide whether customers need e-invoices, and have the Steuerberater check one test invoice.
 
 ## License
 

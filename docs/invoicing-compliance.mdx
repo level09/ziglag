@@ -1,6 +1,6 @@
 ---
 title: "Invoicing and Compliance"
-description: "German PDF invoicing scope and E-Rechnung limits"
+description: "German invoicing scope, ZUGFeRD e-invoices and their limits"
 sidebarTitle: "Invoicing"
 ---
 
@@ -19,9 +19,15 @@ The application supports:
 
 ## E-Rechnung Boundary
 
-ZigLag does not currently generate XRechnung, ZUGFeRD, or another EN 16931 structured invoice. A PDF is not a structured E-Rechnung under German law.
+ZigLag can embed ZUGFeRD / Factur-X data (EN 16931 profile) in the issued PDF. This is off by default. **Attach e-invoice data** in Business settings sets the default for new drafts, and each draft can change it. With it off, ZigLag issues a plain PDF, which is not a structured E-Rechnung under German law.
 
-Germany's transition rules permit other invoice formats during the applicable transition period. The general transition covers invoices issued through 2026. Businesses whose prior-year turnover does not exceed EUR 800,000 may use the extended transition through 2027. Confirm the rule that applies to the issuing business before relying on PDF delivery.
+An e-invoice needs a street, postcode, city, and country for the business and the customer. ZigLag refuses to issue one with discounts, tax-inclusive prices, a mix of taxable and untaxed items, negative items, or a zero VAT rate under standard VAT. Such an invoice can still be issued as a plain PDF. The IBAN from Business settings is included when present.
+
+The XML is embedded in the PDF at the moment of issue and archived with it, so later changes to settings or customers never alter it. ZigLag does not generate XRechnung.
+
+`tests/validate_einvoice.sh` checks sample invoices with the KoSIT validator and with Mustang. Passing samples do not certify an individual invoice, so have the Steuerberater approve a test invoice first.
+
+The E-Rechnung duty applies when supplier and customer are both established in Germany. Transition rules permit a plain PDF, with the customer's consent, for supplies made through 2026. A business whose prior-year turnover does not exceed EUR 800,000 may use one for supplies made in 2027, until the end of 2027. A Kleinunternehmer may always issue a plain PDF. These rules were read in Sections 14 and 27(38) UStG and Section 34a UStDV on 2026-12-22. Confirm the rule that applies to the issuing business before relying on PDF delivery.
 
 German businesses must already be able to receive structured E-Rechnungen. ZigLag does not provide an inbound invoice-processing mailbox or accounting archive.
 
@@ -31,6 +37,8 @@ Official references:
 
 - [Federal Ministry of Finance E-Rechnung FAQ](https://www.bundesfinanzministerium.de/Content/DE/FAQ/e-rechnung.html)
 - [German VAT Act, Section 14](https://www.gesetze-im-internet.de/ustg_1980/__14.html)
+- [German VAT Act, Section 27](https://www.gesetze-im-internet.de/ustg_1980/__27.html)
+- [German VAT Regulation, Section 34a](https://www.gesetze-im-internet.de/ustdv_1980/__34a.html)
 
 ## Invoice Issuance
 
@@ -64,4 +72,4 @@ ZigLag does not claim GoBD certification. Production use still requires document
 2. Reproduce one domestic VAT invoice and one reverse-charge invoice using non-production test values.
 3. Ask the Steuerberater to approve the fields and wording.
 4. Test issuance, repeated download, payment, cancellation, backup, and restore.
-5. Schedule structured E-Rechnung support before the applicable deadline.
+5. Decide whether customers need e-invoices, and test one with the Steuerberater before the applicable deadline.

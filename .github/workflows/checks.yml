@@ -40,7 +40,7 @@ jobs:
         run: uv run stk smoke --json
       - name: Browser workflows
         run: |
-          for name in invoice_editor release_b product_workspace finance_reports; do
+          for name in invoice_editor release_b product_workspace finance_reports einvoice; do
             uv run python -m tests.browser_$name
           done
       - name: Upload smoke artifacts on failure

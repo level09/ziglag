@@ -75,7 +75,7 @@ Product:
 
 Self-hosted invoicing application built on stk 17, installed as the `stkit` package and imported as `stk`. The stack uses async Quart, SQLAlchemy 2, Vue 3, Vuetify 4, quart-security 2.6.0, Alembic, and fpdf2. SQLite is the local default. Production deployments use PostgreSQL, Redis, Caddy, systemd, and the stk deploy script.
 
-ZigLag issues PDF invoices with German and EU B2B safeguards. It does not yet generate XRechnung or ZUGFeRD.
+ZigLag issues PDF invoices with German and EU B2B safeguards. It can embed ZUGFeRD / Factur-X data in issued PDFs (opt-in). It does not generate XRechnung.
 
 ## Working Rules
 
@@ -127,6 +127,7 @@ ZigLag lineage on disk when this was written (verify with `uv run stk db history
 
 ```text
 8b66aaa47d56 (branch label ziglag, depends on stk_0008)
+e1f0a7c3b952 e-invoice
 ```
 
 ## Architecture
@@ -253,4 +254,5 @@ Do not run the deploy command without naming the target environment and receivin
 - Issued invoice downloads must serve `archived_pdf_path`, not regenerate from live settings.
 - Never use `invoice_number` as a filesystem path component.
 - fpdf2 requires a Unicode TTF. Docker installs DejaVu Sans; on a server installed with `deploy.sh`, install `fonts-dejavu-core`; other hosts may set `INVOICE_FONT_PATH`.
-- A PDF is not a structured German E-Rechnung. Do not claim XRechnung, ZUGFeRD, EN 16931, GoBD certification, or complete EU compliance.
+- `ziglag/invoicing/einvoice.py` builds the ZUGFeRD XML at issue. It refuses what it cannot map exactly (`einvoice_errors`): extend it only with a new sample in `tests/einvoice_samples.py`, then run `tests/validate_einvoice.sh`.
+- A plain PDF is not a structured German E-Rechnung. Do not claim XRechnung, GoBD certification, or complete EU compliance.

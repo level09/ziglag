@@ -2,7 +2,7 @@ import dataclasses
 import re
 import secrets
 from datetime import date, datetime, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from quart import g
 from sqlalchemy import (
@@ -17,8 +17,24 @@ from sqlalchemy import (
     Text,
     select,
 )
+from sqlalchemy import false as sa_false
 from sqlalchemy.orm import relationship
 from stk.extensions import Base
+
+from ziglag.invoicing.presentation import postal_address
+
+
+def normalize_iban(value):
+    """Strip spaces and verify the ISO 13616 checksum; empty means no IBAN."""
+    iban = "".join((value or "").split()).upper()
+    if not iban:
+        return None
+    if (
+        not re.fullmatch(r"[A-Z]{2}\d{2}[A-Z0-9]{11,30}", iban)
+        or int("".join(str(int(c, 36)) for c in iban[4:] + iban[:4])) % 97 != 1
+    ):
+        raise ValueError("Check the IBAN: it is not valid")
+    return iban
 
 
 @dataclasses.dataclass
@@ -38,6 +54,9 @@ class BusinessSettings(Base):
     address_line1 = Column(String(255), default="")
     address_line2 = Column(String(255), default="")
     address_line3 = Column(String(255), default="")
+    postcode = Column(String(20), nullable=True)
+    city = Column(String(100), nullable=True)
+    country = Column(String(2), nullable=True)
     email = Column(String(255), default="")
     phone = Column(String(50), default="")
     mobile = Column(String(50), default="")
@@ -78,7 +97,13 @@ class BusinessSettings(Base):
     unit_cost_label = Column(String(50), default="Unit Cost")
     show_quantity_unit_cost = Column(Boolean, default=True)
 
+    # new drafts embed ZUGFeRD / Factur-X data when issued
+    e_invoice = Column(
+        Boolean, nullable=False, default=False, server_default=sa_false()
+    )
+
     # payment methods
+    iban = Column(String(34), nullable=True)
     payment_instructions = Column(Text, nullable=True)
     payment_paypal = Column(String(255), nullable=True)
     payment_other = Column(Text, nullable=True)
@@ -119,6 +144,10 @@ class BusinessSettings(Base):
             "address_line1": self.address_line1,
             "address_line2": self.address_line2,
             "address_line3": self.address_line3,
+            "postcode": self.postcode,
+            "city": self.city,
+            "country": self.country,
+            "address": postal_address(self),
             "email": self.email,
             "phone": self.phone,
             "mobile": self.mobile,
@@ -144,6 +173,8 @@ class BusinessSettings(Base):
             "quantity_label": self.quantity_label,
             "unit_cost_label": self.unit_cost_label,
             "show_quantity_unit_cost": self.show_quantity_unit_cost,
+            "e_invoice": self.e_invoice,
+            "iban": self.iban,
             "payment_instructions": self.payment_instructions,
             "payment_paypal": self.payment_paypal,
             "payment_other": self.payment_other,
@@ -160,6 +191,9 @@ class BusinessSettings(Base):
             "address_line1",
             "address_line2",
             "address_line3",
+            "postcode",
+            "city",
+            "country",
             "email",
             "phone",
             "mobile",
@@ -183,6 +217,7 @@ class BusinessSettings(Base):
             "quantity_label",
             "unit_cost_label",
             "show_quantity_unit_cost",
+            "e_invoice",
             "payment_instructions",
             "payment_paypal",
             "payment_other",
@@ -207,6 +242,8 @@ class BusinessSettings(Base):
                 setattr(self, f, data[f])
         if "tax_rate" in data:
             self.tax_rate = Decimal(str(data["tax_rate"]))
+        if "iban" in data:
+            self.iban = normalize_iban(data["iban"])
         return self
 
 
@@ -221,6 +258,9 @@ class Client(Base):
     address_line1 = Column(String(255), nullable=True)
     address_line2 = Column(String(255), nullable=True)
     address_line3 = Column(String(255), nullable=True)
+    postcode = Column(String(20), nullable=True)
+    city = Column(String(100), nullable=True)
+    country = Column(String(2), nullable=True)
     phone = Column(String(50), nullable=True)
     mobile = Column(String(50), nullable=True)
     fax = Column(String(50), nullable=True)
@@ -239,6 +279,9 @@ class Client(Base):
             "address_line1": self.address_line1,
             "address_line2": self.address_line2,
             "address_line3": self.address_line3,
+            "postcode": self.postcode,
+            "city": self.city,
+            "country": self.country,
             "phone": self.phone,
             "mobile": self.mobile,
             "fax": self.fax,
@@ -283,6 +326,9 @@ class Client(Base):
             "address_line1",
             "address_line2",
             "address_line3",
+            "postcode",
+            "city",
+            "country",
             "phone",
             "mobile",
             "fax",
@@ -335,6 +381,11 @@ class Invoice(Base):
     tax_exemption_reason = Column(Text, nullable=True)
     template_key = Column(
         String(30), nullable=False, default="precision", server_default="precision"
+    )
+
+    # Embed ZUGFeRD / Factur-X data in the issued PDF
+    e_invoice = Column(
+        Boolean, nullable=False, default=False, server_default=sa_false()
     )
 
     notes = Column(Text, nullable=True)
@@ -391,22 +442,14 @@ class Invoice(Base):
         self.tax_inclusive = settings.tax_inclusive
         self.tax_treatment = settings.default_tax_treatment
         self.template_key = settings.default_invoice_template
+        self.e_invoice = settings.e_invoice
         if self.client:
             self.client_vat_id = self.client.vat_id or ""
 
     def snapshot_supplier(self, settings):
         self.from_name = settings.business_name
         self.from_email = settings.email
-        self.from_address = "\n".join(
-            filter(
-                None,
-                [
-                    settings.address_line1,
-                    settings.address_line2,
-                    settings.address_line3,
-                ],
-            )
-        )
+        self.from_address = postal_address(settings)
         self.from_phone = settings.phone
         self.from_business_number = settings.business_number
         self.from_tax_number = settings.tax_number
@@ -458,6 +501,9 @@ class Invoice(Base):
             item.amount = Decimal(str(item.quantity or 0)) * Decimal(
                 str(item.unit_price or 0)
             )
+            if self.e_invoice:
+                # EN 16931 sums rounded line amounts.
+                item.amount = item.amount.quantize(Decimal("0.01"), ROUND_HALF_UP)
             subtotal += item.amount
             if item.taxable:
                 taxable_amount += item.amount
@@ -545,6 +591,9 @@ class Invoice(Base):
             "email": c.email,
             "address_line1": c.address_line1,
             "address_line2": c.address_line2,
+            "postcode": c.postcode,
+            "city": c.city,
+            "country": c.country,
             "phone": c.phone,
         }
 
@@ -582,6 +631,7 @@ class Invoice(Base):
             "tax_treatment": self.tax_treatment,
             "tax_exemption_reason": self.tax_exemption_reason,
             "template_key": self.template_key,
+            "e_invoice": self.e_invoice,
             "notes": self.notes,
             "share_token": self.share_token,
             "share_token_expires_at": self.share_token_expires_at.isoformat()
@@ -633,6 +683,7 @@ class Invoice(Base):
             "tax_treatment",
             "tax_exemption_reason",
             "template_key",
+            "e_invoice",
         ]
         for f in simple_fields:
             if f in data:
@@ -676,6 +727,8 @@ class InvoiceItem(Base):
     description = Column(String(500), nullable=False, default="")
     detail = Column(Text, nullable=True)
     quantity = Column(Numeric(10, 2), default=1)
+    # UN/ECE Recommendation 20 code, see presentation.UNITS
+    unit = Column(String(3), nullable=False, default="C62", server_default="C62")
     unit_price = Column(Numeric(12, 2), default=0)
     amount = Column(Numeric(12, 2), default=0)
     taxable = Column(Boolean, default=True)
@@ -689,6 +742,7 @@ class InvoiceItem(Base):
             "description": self.description,
             "detail": self.detail,
             "quantity": str(self.quantity),
+            "unit": self.unit,
             "unit_price": str(self.unit_price),
             "amount": str(self.amount),
             "taxable": self.taxable,
@@ -702,6 +756,8 @@ class InvoiceItem(Base):
             self.detail = data["detail"]
         if "quantity" in data:
             self.quantity = Decimal(str(data["quantity"]))
+        if "unit" in data:
+            self.unit = data["unit"]
         if "unit_price" in data:
             self.unit_price = Decimal(str(data["unit_price"]))
         if "taxable" in data:

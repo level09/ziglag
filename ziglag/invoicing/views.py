@@ -20,6 +20,7 @@ from sqlalchemy import case, extract, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from stk.user.models import Activity
 
+from ziglag.invoicing.einvoice import build_xml, einvoice_errors
 from ziglag.invoicing.models import (
     BusinessSettings,
     Client,
@@ -27,6 +28,7 @@ from ziglag.invoicing.models import (
     InvoiceItem,
     Payment,
 )
+from ziglag.invoicing.presentation import UNITS, payment_details, postal_address
 from ziglag.invoicing.queries import invoice_conditions
 
 log = logging.getLogger(__name__)
@@ -71,6 +73,13 @@ def resolve_invoice_archive(instance_path, stored_path):
     return candidate
 
 
+def issue_errors(invoice, settings):
+    errors = invoice.validate_for_issue()
+    if invoice.e_invoice:
+        errors += einvoice_errors(invoice, settings)
+    return errors
+
+
 async def next_free_invoice_number(settings):
     while True:
         number = settings.generate_invoice_number()
@@ -90,24 +99,16 @@ async def _issue_invoice(invoice, status="sent"):
         invoice.client_vat_id = invoice.client.vat_id or invoice.client_vat_id or ""
         invoice.client_name_snapshot = invoice.client.name or ""
         invoice.client_email_snapshot = invoice.client.email or ""
-        invoice.client_address_snapshot = "\n".join(
-            filter(
-                None,
-                [
-                    invoice.client.address_line1,
-                    invoice.client.address_line2,
-                    invoice.client.address_line3,
-                ],
-            )
-        )
-    errors = invoice.validate_for_issue()
+        invoice.client_address_snapshot = postal_address(invoice.client)
+    errors = issue_errors(invoice, settings)
     if errors:
         return errors
     from ziglag.invoicing.pdf import generate_invoice_pdf
 
     invoice.invoice_title_snapshot = settings.invoice_title or "Invoice"
-    invoice.payment_instructions_snapshot = settings.payment_instructions or ""
-    pdf_bytes = bytes(await generate_invoice_pdf(invoice, settings))
+    invoice.payment_instructions_snapshot = payment_details(settings)
+    xml = build_xml(invoice, settings) if invoice.e_invoice else None
+    pdf_bytes = bytes(await generate_invoice_pdf(invoice, settings, xml))
     relative_archive = invoice_archive_relative_path(current_user.id, invoice.id)
     archive_path = Path(current_app.instance_path) / relative_archive
     os.makedirs(archive_path.parent, exist_ok=True)
@@ -166,6 +167,7 @@ async def invoice_new():
         invoice_data=None,
         settings_data=settings.to_dict(),
         profile_missing=business_profile_missing(settings),
+        unit_labels=UNITS,
     )
 
 
@@ -180,6 +182,7 @@ async def invoice_detail(id):
         invoice_data=invoice.to_dict(),
         settings_data=settings.to_dict(),
         profile_missing=business_profile_missing(settings),
+        unit_labels=UNITS,
     )
 
 
@@ -408,6 +411,9 @@ async def api_client_search():
             "email": c.email,
             "address_line1": c.address_line1,
             "address_line2": c.address_line2,
+            "postcode": c.postcode,
+            "city": c.city,
+            "country": c.country,
             "phone": c.phone,
             "vat_id": c.vat_id,
         }
@@ -624,7 +630,7 @@ async def api_invoice_create():
             "message": "Invoice created",
             "id": invoice.id,
             "invoice": invoice.to_dict(),
-            "issue_errors": invoice.validate_for_issue(),
+            "issue_errors": issue_errors(invoice, settings),
         }
         await g.db_session.commit()
         return response
@@ -646,6 +652,7 @@ async def api_invoice_update(id):
         return {"message": "Issued invoices cannot be edited"}, 409
 
     data = await request.json
+    settings = await BusinessSettings.get_or_create(current_user.id)
     invoice.from_dict(data)
     if invoice.client_id:
         client = await g.db_session.get(Client, invoice.client_id)
@@ -672,7 +679,7 @@ async def api_invoice_update(id):
         response = {
             "message": "Invoice updated",
             "invoice": invoice.to_dict(),
-            "issue_errors": invoice.validate_for_issue(),
+            "issue_errors": issue_errors(invoice, settings),
         }
         await g.db_session.commit()
         return response

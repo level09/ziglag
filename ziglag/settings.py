@@ -24,7 +24,9 @@ class Config(stk.Config):
     # Accounts are created by /setup and by admins, never by public sign-up.
     SECURITY_REGISTERABLE = False
     SECURITY_PASSWORD_LENGTH_MIN = int(
-        os.environ.get("SECURITY_PASSWORD_LENGTH_MIN", 12)
+        os.environ.get(
+            "SECURITY_PASSWORD_LENGTH_MIN", stk.Config.SECURITY_PASSWORD_LENGTH_MIN
+        )
     )
     SECURITY_TOTP_ISSUER = "ZigLag"
     SECURITY_EMAIL_SENDER = os.environ.get(

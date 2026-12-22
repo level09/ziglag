@@ -1,11 +1,11 @@
 import asyncio
+import json
 import logging
 import os
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-import orjson as json
 from quart import (
     Blueprint,
     Response,

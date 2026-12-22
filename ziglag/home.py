@@ -42,7 +42,7 @@ async def setup():
         password = form.get("password", "").strip()
         name = form.get("name", "").strip()
 
-        min_len = current_app.config.get("SECURITY_PASSWORD_LENGTH_MIN", 12)
+        min_len = current_app.config["SECURITY_PASSWORD_LENGTH_MIN"]
         if not email or not password or len(password) < min_len:
             await flash(
                 f"Email and password (min {min_len} chars) are required.", "error"

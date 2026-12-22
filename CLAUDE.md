@@ -42,7 +42,7 @@ Backend:
 - Every handler is `async def`; every DB call is awaited. Import from `quart` and `quart_security`, never `flask*`.
 - Every relationship uses `lazy="selectin"`. Never read a relationship on a row you just `add()`ed: load it with `await session.get(...)` or a query, or you get `MissingGreenlet`.
 - `User.from_dict()`, `Activity.register()`, `Session.create_session()` and the auth signal handlers are async.
-- Pagination is manual: `offset().limit()` plus `select(func.count())`. List endpoints return `orjson` via `Response(json.dumps(data), content_type="application/json")`.
+- Pagination is manual: `offset().limit()` plus `select(func.count())`. List endpoints return stdlib `json` via `Response(json.dumps(data), content_type="application/json")`.
 - Mutations arrive as `{item: {...}}`: read `json_data.get("item", {})`.
 - `Activity.register()` stores audit events and does not broadcast. `broadcast()` needs an explicit recipient; `session=` sends it at commit.
 - SQLite migrations: DDL is not transactional; a new NOT NULL column needs `server_default` in migration and model; keep the constraint naming convention on `Base.metadata`.
@@ -181,7 +181,7 @@ Core blueprints live in the installed `stk` package, not in this repository:
 - 2FA via TOTP authenticator (`SECURITY_TWO_FACTOR = True`)
 - WebAuthn as first or multi-factor (`SECURITY_WEBAUTHN = True`)
 - OAuth (Google, GitHub) via AuthLib `AsyncOAuth2Client`
-- Password hashing: Argon2id, min 12 chars; legacy hashes remain readable
+- Password hashing: Argon2id, min 15 chars; legacy hashes remain readable
 - Account lockout: `failed_login_count` + `locked_until` on User model
 - Recovery codes (3 codes)
 - Session freshness: 60-minute window; an older session opening a sensitive page goes to `/verify`

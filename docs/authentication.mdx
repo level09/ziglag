@@ -15,7 +15,7 @@ stk provides authentication built on quart-security with session-based auth, OAu
 - Two-factor authentication (2FA)
 - WebAuthn / Passkeys
 - OAuth integration (Google, GitHub)
-- Argon2id password hashing, 12 character minimum
+- Argon2id password hashing, 15 character minimum
 - Account lockout and 3 recovery codes
 - Session protection
 - CSRF protection
@@ -81,7 +81,7 @@ Key security settings in `.env`:
 ```bash
 SECRET_KEY=keep_stable           # also derives the default MFA encryption key
 SECURITY_PASSWORD_SALT=required  # the app refuses to start without it
-SECURITY_PASSWORD_LENGTH_MIN=12
+SECURITY_PASSWORD_LENGTH_MIN=15
 #SECURITY_TOTP_ENCRYPTION_KEYS=   # optional Fernet keyring, current write key first
 SECURITY_WAN_RP_ID=invoices.example.com
 SECURITY_WAN_EXPECTED_ORIGIN=https://invoices.example.com

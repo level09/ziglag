@@ -1,7 +1,7 @@
 # Security upgrade
 
-ZigLag is built on stk 17, installed as the `stkit` package (17.15.1 in `uv.lock`),
-and requires quart-security 2.4.0 as locked. It no longer vendors stk. The
+ZigLag is built on stk 17, installed as the `stkit` package (17.28.0 in `uv.lock`),
+and requires quart-security 2.6.0 as locked. It no longer vendors stk. The
 dependency versions are recorded in `uv.lock`.
 
 ## Upgrading an existing deployment from the stk 16 based release

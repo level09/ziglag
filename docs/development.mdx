@@ -1,6 +1,6 @@
 ---
 title: "Development"
-description: "Development guidelines and best practices for stk"
+description: "Work on ZigLag: project structure, patterns, and commands"
 sidebarTitle: "Development"
 ---
 
@@ -25,7 +25,7 @@ ziglag/
 
 ## Blueprints
 
-stk uses a three-blueprint architecture:
+ZigLag's own routes live in `ziglag/invoicing/`. The core blueprints ship inside the installed `stk` package, and new ones follow the same patterns:
 
 ### 1. Portal Blueprint (`portal/`)
 Protected routes requiring authentication. Uses `before_request` to protect all routes automatically:

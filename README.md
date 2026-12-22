@@ -9,20 +9,16 @@
   Built on <a href="https://github.com/level09/stk">stk 17</a>. Open source. No document limits.
 </p>
 
-## Status
+ZigLag covers the everyday invoicing cycle: clients, invoices, VAT, PDF delivery, private share links, payment tracking, and reports. It keeps German and EU B2B details in their own fields: Steuernummer, USt-IdNr., customer VAT ID, service period, and tax treatment.
 
-ZigLag covers the owner's essential Invoice Simple workflow: clients, invoices, VAT, Article 196 reverse charge for qualifying B2B services, PDF delivery, payment tracking, public links, reports, and reusable templates.
+Issued PDFs can carry ZUGFeRD / Factur-X data, so the customer's accounting software can read the invoice. This is optional and off by default. [Invoicing and compliance](docs/invoicing-compliance.mdx) describes the scope and its limits.
 
-The German invoice safeguards include separate Steuernummer and USt-IdNr. fields, customer VAT IDs, service periods, explicit tax treatments, issued-invoice locking, cancellation, activity history, and preservation of the exact issued PDF.
-
-ZigLag issues PDF invoices and can embed ZUGFeRD / Factur-X data in them, as an option that is off by default. It does not generate XRechnung. See [Invoicing and compliance](docs/invoicing-compliance.mdx).
-
-This is essential workflow parity, not full Invoice Simple feature parity. ZigLag does not currently include estimates, expense capture, recurring invoices, payment scheduling, hosted card payments, credit notes, or inbound invoice processing.
+Estimates, expenses, recurring invoices, card payments, credit notes, XRechnung, and inbound invoices are not included.
 
 ## Quick Start
 
 ```bash
-git clone git@github.com:level09/ziglag.git
+git clone https://github.com/level09/ziglag.git
 cd ziglag
 ./setup.sh
 uv run stk db upgrade
@@ -37,9 +33,10 @@ Open `http://localhost:5001`. The first visit creates the administrator account 
 - Immutable issued invoices with archived original PDFs
 - Standard VAT, Article 196 reverse charge for qualifying EU B2B services, and tax-exempt treatments
 - Supplier Steuernummer and USt-IdNr., customer VAT ID, and service period
+- Optional ZUGFeRD / Factur-X e-invoice data (EN 16931 profile), embedded in the PDF at issue
 - Precision, Branded, and Editorial invoice templates
 - Per-business default template with per-invoice override
-- Client autocomplete, line items, discounts, payments, and balance tracking
+- Client autocomplete, line items with units, discounts, payments, and balance tracking
 - PDF download, email delivery, and private share links
 - Monthly and yearly paid-revenue reports
 
@@ -69,6 +66,7 @@ uv run python -m unittest discover -s tests -v
 uv run stk verify --json
 uv run stk smoke --json
 uv run stk inspect context --json
+uv run stk doctor
 ```
 
 Create a restorable local bundle with `uv run stk backup create`, verify it, then copy it to independent storage.

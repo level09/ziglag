@@ -1,12 +1,13 @@
 <p align="center">
-  <img src="ziglag/static/img/ziglag.svg" alt="ZigLag" height="80">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/dark.svg">
+    <img src="docs/logo/light.svg" alt="ZigLag" height="96">
+  </picture>
 </p>
-
-<h1 align="center">ZigLag</h1>
 
 <p align="center">
   Self-hosted invoicing for freelancers and small businesses.<br>
-  Built on <a href="https://github.com/level09/stk">stk 17</a>. Open source. No document limits.
+  Built on <a href="https://github.com/level09/stk">stk 17</a>. Open source. <a href="https://ziglag.com">ziglag.com</a>
 </p>
 
 ZigLag covers the everyday invoicing cycle: clients, invoices, VAT, PDF delivery, private share links, payment tracking, and reports. It keeps German and EU B2B details in their own fields: Steuernummer, USt-IdNr., customer VAT ID, service period, and tax treatment.
@@ -16,6 +17,29 @@ Issued PDFs can carry ZUGFeRD / Factur-X data, so the customer's accounting soft
 Estimates, expenses, recurring invoices, card payments, credit notes, XRechnung, and inbound invoices are not included.
 
 ## Quick Start
+
+### With a coding agent
+
+Paste this into Claude Code, Codex, Cursor, or another coding agent:
+
+```text
+Install ZigLag, a self-hosted invoicing app, on this computer and start it for me.
+Repository: https://github.com/level09/ziglag
+
+1. Check that git, uv and Python 3.11 or newer are here. Ask me before you install anything that is missing.
+2. Clone the repository into a new folder, work inside it and read README.md.
+3. Run: printf n | ./setup.sh
+   It asks about Docker, and this answers no.
+4. Run: uv run stk db upgrade
+5. Start it in the background: uv run stk run --port 5001
+6. Check that http://localhost:5001/setup answers. If it does not, run uv run stk doctor and fix what it reports.
+7. Ask me to open http://localhost:5001/setup and create my administrator account there. Do not ask for my password.
+8. Tell me where my data is stored, how to stop and start ZigLag, and how to back it up with uv run stk backup create.
+```
+
+### By hand
+
+You need Python 3.11 or newer and [uv](https://docs.astral.sh/uv/). `setup.sh` asks about Docker: press Enter to skip it.
 
 ```bash
 git clone https://github.com/level09/ziglag.git

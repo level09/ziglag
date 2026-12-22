@@ -37,7 +37,7 @@ async def exercise(base_url, token):
                     currency_code:currency, currency_symbol:currency === 'EUR' ? '€' : '$',
                     items:[{description:'Consulting', quantity:1, unit_price:amount}]
                 });
-                if (number !== 'FIN-DRAFT') await axios.post('/api/invoice/' + created.data.id + '/issue');
+                if (number !== 'FIN-DRAFT') await axios.post('/api/invoice/' + created.data.id + '/issue', {});
                 if (paid) await axios.post('/api/invoice/' + created.data.id + '/payment', {amount:paid, payment_date:iso(today), method:'bank_transfer'});
             }
         }""")

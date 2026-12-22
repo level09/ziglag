@@ -72,7 +72,7 @@ async def exercise(base_url, token):
             await dialog.dismiss()
 
         page.on("dialog", stay)
-        await page.get_by_role("link", name="Dashboard", exact=True).click()
+        await page.get_by_role("link", name="Dashboard").click()
         assert dialogs == ["beforeunload"], dialogs
         assert "/settings/business/" in page.url
         page.remove_listener("dialog", stay)
@@ -134,7 +134,7 @@ async def exercise(base_url, token):
         ).to_be_visible()
 
         await page.goto(base_url + "/invoices/new")
-        await page.get_by_label("Customer", exact=True).fill("South")
+        await page.get_by_role("combobox", name="Customer").fill("South")
         await page.get_by_role("option", name="South Studio").click()
         await page.get_by_label("Description 1", exact=True).fill("Design services")
         await page.get_by_label("Rate 1", exact=True).fill("100")
@@ -145,7 +145,7 @@ async def exercise(base_url, token):
         await page.get_by_role("button", name="Issue invoice", exact=True).click()
         await expect(page.get_by_role("dialog")).not_to_be_visible()
         share = await page.evaluate(
-            "async id => (await axios.post('/api/invoice/' + id + '/share')).data",
+            "async id => (await axios.post('/api/invoice/' + id + '/share', {})).data",
             invoice_id,
         )
         archive = await page.request.get(base_url + f"/api/invoice/{invoice_id}/pdf")
@@ -187,11 +187,11 @@ async def exercise(base_url, token):
                     notes: '<script>window.bad=true</script>' + 'LongNote'.repeat(30),
                     items: [{description:'Support', quantity:1, unit_price:25}]
                 });
-                await axios.post('/api/invoice/' + created.data.id + '/issue');
+                await axios.post('/api/invoice/' + created.data.id + '/issue', {});
                 await axios.post('/api/invoice/' + created.data.id + '/payment', {
                     amount:25, payment_date:original.date, method:'bank_transfer'
                 });
-                results.push((await axios.post('/api/invoice/' + created.data.id + '/share')).data.url);
+                results.push((await axios.post('/api/invoice/' + created.data.id + '/share', {})).data.url);
             }
             await axios.post('/api/invoice/' + id + '/payment', {
                 amount:40, payment_date:original.date, method:'bank_transfer'

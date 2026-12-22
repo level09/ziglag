@@ -10,7 +10,6 @@ from pathlib import Path
 import stk
 from playwright.async_api import async_playwright, expect
 from stk.agent_login import create_agent_login_token
-from stk.cli.base import run_async
 from stk.cli.smoke import (
     SMOKE_EMAIL,
     _free_localhost_port,
@@ -37,7 +36,7 @@ def _create_smoke_token(database_uri, secret_key, password_salt):
         async with app.app_context():
             return create_agent_login_token(SMOKE_EMAIL, "/dashboard/")
 
-    return run_async(_create_token())
+    return asyncio.run(_create_token())
 
 
 async def exercise(base_url, token):
@@ -64,7 +63,7 @@ async def exercise(base_url, token):
         await expect(
             page.get_by_role("heading", name="Invoice", exact=True)
         ).to_be_visible()
-        await page.get_by_label("Customer", exact=True).fill("Acme")
+        await page.get_by_role("combobox", name="Customer").fill("Acme")
         await page.get_by_role("option", name="Acme Studio").click()
         await page.get_by_label("Description 1", exact=True).fill("September support")
         await page.get_by_label("Rate 1", exact=True).fill("95")
@@ -179,7 +178,7 @@ async def exercise(base_url, token):
 
         # A new customer is created only by an explicit selection, not search text.
         await page.goto(f"{base_url}/invoices/new")
-        await page.get_by_label("Customer", exact=True).fill("New Studio")
+        await page.get_by_role("combobox", name="Customer").fill("New Studio")
         await page.get_by_role("button", name='Create customer "New Studio"').press(
             "Enter"
         )
@@ -193,14 +192,14 @@ async def exercise(base_url, token):
         )
         assert saved["client"]["name"] == "New Studio"
         assert saved["client"]["address_line1"] == "New Street 5"
-        await page.get_by_label("Customer", exact=True).hover()
+        await page.get_by_role("combobox", name="Customer").hover()
         await page.locator(".v-autocomplete .v-field__clearable").click()
         await expect(page.locator(".save-status")).to_have_text("Saved")
         saved = await page.evaluate(
             f"async () => (await axios.get('/api/invoice/{second_id}')).data"
         )
         assert saved["client_id"] is None and saved["client"] is None
-        await page.get_by_label("Customer", exact=True).fill("Acme")
+        await page.get_by_role("combobox", name="Customer").fill("Acme")
         await page.get_by_role("option", name="Acme Studio").click()
         await page.get_by_role("button", name="Add item").click()
         await page.get_by_label("Description 2", exact=True).fill("Expenses")
@@ -225,6 +224,8 @@ async def exercise(base_url, token):
 
 
 def main(exercise_fn=exercise):
+    # Match the page timeout: issuing renders a PDF, which can outlast the 5s default.
+    expect.set_options(timeout=15000)
     with tempfile.TemporaryDirectory(prefix="ziglag-editor-") as directory:
         root = Path(directory)
         env = _smoke_env(f"sqlite+aiosqlite:///{root / 'test.db'}")

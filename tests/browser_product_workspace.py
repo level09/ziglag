@@ -40,7 +40,7 @@ async def exercise(base_url, token):
                 });
                 if (i === 0) {
                     issuedId = created.data.id;
-                    await axios.post('/api/invoice/' + issuedId + '/issue');
+                    await axios.post('/api/invoice/' + issuedId + '/issue', {});
                 }
             }
             return issuedId;
@@ -221,14 +221,12 @@ async def exercise(base_url, token):
         await page.goto(base_url + "/invoices/")
         await expect(page.locator(".mobile-invoice")).to_have_count(25)
         await page.screenshot(path="/tmp/ziglag-workspace-mobile.png")
-        await page.get_by_role("button", name="Account menu").click()
+        await page.locator(".v-app-bar button:has(.v-avatar)").click()
         await expect(page.get_by_text("Change password", exact=True)).to_be_visible()
         await page.keyboard.press("Escape")
         await page.emulate_media(reduced_motion="reduce")
-        await page.get_by_role("button", name="Toggle navigation").click()
-        await expect(
-            page.get_by_role("link", name="Customers", exact=True)
-        ).to_be_visible()
+        await page.locator(".v-app-bar button:has(.ti-menu-2)").click()
+        await expect(page.get_by_role("link", name="Customers")).to_be_visible()
         anonymous = await browser.new_page(viewport={"width": 390, "height": 844})
         await anonymous.goto(base_url + "/login")
         await expect(anonymous.locator('input[type="password"]')).to_be_visible()

@@ -65,13 +65,22 @@ curl -fsS https://invoices.example.com/health
 
 ## Docker
 
-For a container deployment:
+Run `./setup.sh` and answer `y` to the Docker question, so it generates the passwords. Set `STK_HOST`, `TLS_CERTIFICATE` and `TLS_PRIVATE_KEY` in `.env`, then start the stack:
 
 ```bash
 docker compose up --build -d
 ```
 
+Open `https://<STK_HOST>/setup` to create the administrator account.
+
 Persist the PostgreSQL, Redis, and application volumes: `invoice-data` holds `instance/` (archived invoices) and `logo-data` holds `ziglag/static/uploads/` (logos). The runtime image installs the Unicode font used for invoice PDFs.
+
+Create a backup inside the container and copy it to the host:
+
+```bash
+docker compose exec website python -m stk backup create --output /tmp/ziglag.tar.gz
+docker compose cp website:/tmp/ziglag.tar.gz .
+```
 
 ## Before Issuing Production Invoices
 

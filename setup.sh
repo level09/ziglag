@@ -143,10 +143,10 @@ if ! awk -v sk="$SECRET_KEY" -v ps="$PASSWORD_SALT" \
     else if (docker == "true" && $0 ~ /^#DB_PASSWORD=/) {
         print "DB_PASSWORD=" dbpass
     }
-    else if (docker == "true" && $0 ~ /^#SQLALCHEMY_DATABASE_URI=postgresql/) {
+    else if (docker == "true" && $0 ~ /^#SQLALCHEMY_DATABASE_URI=.*@postgres\//) {
         print "SQLALCHEMY_DATABASE_URI=postgresql+asyncpg://stk:${DB_PASSWORD}@postgres/stk"
     }
-    else if (docker == "true" && $0 ~ /^#REDIS_URL=/) {
+    else if (docker == "true" && $0 ~ /^#REDIS_URL=.*@redis:/) {
         print "REDIS_URL=redis://:${REDIS_PASSWORD}@redis:6379/1"
     }
     else {

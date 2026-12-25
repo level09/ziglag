@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1.4
-FROM python:3.12-slim AS builder
+# Bookworm ships the PostgreSQL 15 client, which must match the server in
+# docker-compose.yml: change both together, or `stk backup restore` fails.
+FROM python:3.12-slim-bookworm AS builder
 
 WORKDIR /app
 
@@ -14,7 +16,7 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --extra full --frozen --no-dev --no-install-project
 
 # Runtime
-FROM python:3.12-slim
+FROM python:3.12-slim-bookworm
 
 WORKDIR /app
 ENV PATH="/app/.venv/bin:$PATH" \
@@ -22,7 +24,7 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
 # Install runtime deps and create user
-RUN apt-get update && apt-get install -y --no-install-recommends curl libexpat1 fonts-dejavu-core \
+RUN apt-get update && apt-get install -y --no-install-recommends curl libexpat1 fonts-dejavu-core postgresql-client \
     && rm -rf /var/lib/apt/lists/* \
     && useradd -m -u 1000 stk
 

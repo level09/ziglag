@@ -283,13 +283,22 @@ def _build_pdf(inv, stg, logo_path, einvoice_xml=None):
     pdf.set_text_color(*dark)
 
     for item in inv["items"]:
+        description, detail = str(item["description"] or ""), str(item["detail"] or "")
         y = pdf.get_y()
-        if y > 260:
+        description_h = pdf.multi_cell(
+            col_desc, 5, description, align="L", dry_run=True, output="HEIGHT"
+        )
+        pdf.set_font("InvoiceSans", "", 7.5)
+        detail_h = pdf.multi_cell(
+            col_desc, 4, detail, align="L", dry_run=True, output="HEIGHT"
+        )
+        pdf.set_font("InvoiceSans", "", 9)
+        # Keep an item on one page; it ends up to 5 mm below its text.
+        if y + description_h + detail_h + 5 > pdf.page_break_trigger:
             pdf.add_page()
             y = pdf.get_y()
 
-        pdf.set_xy(10, y)
-        pdf.cell(col_desc, row_h, str(item["description"])[:60])
+        pdf.set_xy(10 + col_desc, y)
         pdf.cell(col_rate, row_h, f"{sym}{item['unit_price']:.2f}", align="R")
         quantity = f"{item['quantity']} {item.get('unit', '')}".strip()
         pdf.cell(col_qty, row_h, quantity, align="R")
@@ -298,16 +307,19 @@ def _build_pdf(inv, stg, logo_path, einvoice_xml=None):
             row_h,
             f"{sym}{item['amount']:.2f}",
             align="R",
-            new_x="LMARGIN",
-            new_y="NEXT",
+        )
+        # Offset by 1 mm to line up with the centred text of the number cells.
+        pdf.set_xy(10, y + 1)
+        pdf.multi_cell(
+            col_desc, 5, description, align="L", new_x="LMARGIN", new_y="NEXT"
         )
 
-        if item["detail"]:
+        if detail:
             pdf.set_font("InvoiceSans", "", 7.5)
             pdf.set_text_color(*muted)
             pdf.set_x(10)
-            pdf.cell(
-                col_desc, 5, str(item["detail"])[:80], new_x="LMARGIN", new_y="NEXT"
+            pdf.multi_cell(
+                col_desc, 4, detail, align="L", new_x="LMARGIN", new_y="NEXT"
             )
             pdf.set_font("InvoiceSans", "", 9)
             pdf.set_text_color(*dark)

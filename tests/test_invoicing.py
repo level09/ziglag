@@ -1,3 +1,4 @@
+import io
 import re
 import unittest
 from datetime import date, datetime, timedelta
@@ -5,6 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import stk
+from pypdf import PdfReader
 
 from ziglag.app import extensions
 from ziglag.invoicing.models import BusinessSettings, Client, Invoice, InvoiceItem
@@ -212,6 +214,30 @@ class PdfTests(unittest.TestCase):
                 rendered.append(pdf)
                 self.assertEqual(len(re.findall(rb"/Type /Page\b", pdf)), 1)
         self.assertEqual(len(set(rendered)), 3)
+
+        def text(items):
+            pdf = PdfReader(
+                io.BytesIO(_build_pdf(inv | {"items": items}, settings, None))
+            )
+            return [page.extract_text() for page in pdf.pages]
+
+        item = inv["items"][0] | {
+            "description": "Website Relaunch and Migration / Customer Portal Support / "
+            "Reporting Service / Login",
+            "detail": "Work Period: December 2026\nPO Number: PO-12345\n"
+            + "Long detail that needs more than one line. " * 4
+            + "End of detail",
+        }
+        (page,) = text([item])
+        self.assertIn("Reporting Service / Login", " ".join(page.split()))
+        self.assertIn("Work Period: December 2026\nPO Number: PO-12345", page)
+        self.assertIn("End of detail", " ".join(page.split()))
+
+        pages = text([item] * 12)
+        self.assertGreater(len(pages), 1)
+        for page in pages:
+            self.assertEqual(page.count("Relaunch"), page.count("End of"))
+        self.assertEqual("".join(pages).count("End of"), 12)
 
 
 class ProductionConfigTests(unittest.TestCase):

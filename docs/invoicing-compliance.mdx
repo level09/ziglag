@@ -6,7 +6,7 @@ sidebarTitle: "Invoicing"
 
 ## Current Scope
 
-ZigLag supports production PDF invoicing with safeguards designed for the owner's German and EU B2B workflow. The application stores supplier and customer identities, tax IDs, service periods, tax treatment, totals, payment details, lifecycle events, and the exact issued PDF.
+ZigLag supports production PDF invoicing with safeguards designed for German and EU B2B work. The application stores supplier and customer identities, tax IDs, service periods, tax treatment, totals, payment details, lifecycle events, and the exact issued PDF.
 
 The application supports:
 
@@ -62,7 +62,7 @@ Provide the legal exemption reason. ZigLag sets the VAT amount to zero and print
 
 ## Retention and Backups
 
-The database holds invoice records and lifecycle state. `instance/invoices/` holds issued PDFs. `stk backup create` and `stk backup verify` preserve both together. Transfer each verified bundle to independent storage and keep the downloaded Invoice Simple history separately.
+The database holds invoice records and lifecycle state. `instance/invoices/` holds issued PDFs. `stk backup create` and `stk backup verify` preserve both together. Transfer each verified bundle to independent storage.
 
 ZigLag does not claim GoBD certification. Production use still requires documented operating procedures, controlled access, tested backups, retention management, and review by the business's Steuerberater.
 

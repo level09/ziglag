@@ -74,8 +74,8 @@ class InvoiceValidationTests(unittest.TestCase):
 
     def test_next_invoice_number_is_editable_and_positive(self):
         settings = BusinessSettings(invoice_next_number=1)
-        settings.from_dict({"invoice_next_number": "68"})
-        self.assertEqual(settings.invoice_next_number, 68)
+        settings.from_dict({"invoice_next_number": "42"})
+        self.assertEqual(settings.invoice_next_number, 42)
         with self.assertRaises(ValueError):
             settings.from_dict({"invoice_next_number": 0})
 

@@ -1,7 +1,9 @@
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from ziglag.backup import BackupError, create_backup, restore_backup, verify_backup
 
@@ -85,6 +87,22 @@ class BackupTests(unittest.TestCase):
                 "postgresql+asyncpg://user:pass@localhost/app",
                 self.root / "fresh-instance",
             )
+
+    def test_postgres_backup_calls_pg_dump_with_a_libpq_url(self):
+        with mock.patch(
+            "ziglag.backup.subprocess.run",
+            side_effect=subprocess.CalledProcessError(1, "pg_dump"),
+        ) as run:
+            with self.assertRaises(BackupError) as raised:
+                create_backup(
+                    "postgresql+asyncpg://user:p%40ss@localhost/app",
+                    self.root / "instance",
+                    self.root / "backup.tar.gz",
+                )
+        command = run.call_args.args[0]
+        self.assertIn("postgresql://user@localhost/app", command)
+        self.assertEqual(run.call_args.kwargs["env"]["PGPASSWORD"], "p@ss")
+        self.assertNotIn("p%40ss", f"{command} {raised.exception}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 [project]
 name = "ziglag"
-version = "0.2.0"
+version = "0.3.0"
 description = "Self-hosted invoicing app built on the stk framework"
 authors = [
     {name = "Level09", email = "hello@level09.com"}

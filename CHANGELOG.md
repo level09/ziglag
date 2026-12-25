@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## ZigLag 0.3.0 (2026-12-25)
 
+- Fix `stk backup create` and `stk backup restore` on PostgreSQL, which failed on the `postgresql+asyncpg://` URL and printed the database password. SQLite backups were not affected.
+- Fix the Docker stack: a new PostgreSQL volume could start without the app's database role, the image had no PostgreSQL client for backups, and `setup.sh` wrote two database and two Redis URLs.
+- Wrap long line item titles and details in the PDF, and keep their line breaks, instead of cutting them off.
 - Add optional e-invoices: issued PDFs can embed ZUGFeRD / Factur-X data (EN 16931 profile). Off by default, with a default in Business settings and a choice on each draft.
 - Add postcode, city, and country to the business and customers, an IBAN to Business settings, and a unit to line items. Existing addresses keep printing as before. Move a postcode and city already typed in an address line to the new fields, so they do not print twice. Run `uv run stk db upgrade`.
 - Move from a vendored stk 16.0.0 fork to stk 17 as an installed package (`stkit` 17.28.0, quart-security 2.6.0 per `uv.lock`). ZigLag is now the `ziglag/` app package. The vendored `stk/` directory, `run.py`, `alembic/`, `alembic.ini`, `checks.py`, and the local `deploy.sh` are gone. Commands run as `uv run stk ...` instead of `uv run quart ...`.
